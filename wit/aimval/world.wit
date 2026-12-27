@@ -1,0 +1,45 @@
+interface %world {
+    use types.{id, vec3, bounds, transform, fault, value};
+    use handles.{entity-handle as object, prop-handle as prop};
+    use rules.{mask};
+    variant selector { map-id(string), region(bounds) }
+    record hit { target: option<object>, position: vec3, normal: vec3 }
+    set-timescale: func(scale: f32) -> result<_, fault>;
+    change-map: func(map-id: id) -> result<_, fault>;
+    set-friendly-fire: func(enabled: bool);
+    set-tag: func(key: string, data: string) -> result<_, fault>;
+    start-round: func() -> result<_, fault>;
+    end-round: func(winner: option<id>) -> result<_, fault>;
+    spawn: func(name: id, pose: transform) -> result<object, fault>;
+    spawn-prop: func(name: id, pose: transform) -> result<prop, fault>;
+    spawn-pickup: func(name: id, position: vec3) -> result<object, fault>;
+    spawn-interactable: func(name: id, position: vec3, action: id) -> result<object, fault>;
+    despawn: func(target: borrow<object>) -> result<_, fault>;
+    pose: func(target: borrow<object>) -> result<transform, fault>;
+    set-pose: func(target: borrow<object>, pose: transform) -> result<_, fault>;
+    health: func(target: borrow<object>) -> result<f32, fault>;
+    set-health: func(target: borrow<object>, amount: f32) -> result<_, fault>;
+    set-state: func(target: borrow<object>, field: string, data: value) -> result<_, fault>;
+    set-map-prop-state: func(target: selector, visible: bool, collision: mask) -> result<_, fault>;
+    set-prop-collision: func(target: borrow<prop>, collision: mask) -> result<_, fault>;
+    raycast: func(start: vec3, end: vec3, layers: mask) -> result<option<hit>, fault>;
+    overlap-sphere: func(center: vec3, radius: f32, layers: mask) -> result<list<object>, fault>;
+}
+
+interface nav {
+    use types.{id, vec3, bounds, fault};
+    enum traversal { jump, vault, teleport }
+    find-random-point: func(center: vec3, radius: f32) -> result<vec3, fault>;
+    set-area-passable: func(area: bounds, passable: bool) -> result<_, fault>;
+    set-obstacle: func(name: id, area: option<bounds>) -> result<_, fault>;
+    add-link: func(name: id, start: vec3, end: vec3, action: traversal, bidirectional: bool) -> result<_, fault>;
+}
+
+interface bot {
+    use handles.{entity-handle as object};
+    use types.{id, vec3, fault};
+    spawn: func(name: id, position: vec3, team: id) -> result<object, fault>;
+    move-to: func(agent: borrow<object>, destination: vec3) -> result<_, fault>;
+    chase: func(agent: borrow<object>, target: borrow<object>) -> result<_, fault>;
+    play-anim: func(agent: borrow<object>, name: string) -> result<_, fault>;
+}

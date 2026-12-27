@@ -1,0 +1,88 @@
+interface rules {
+    use types.{id, asset-id, bounds, vec3, tick, field, rgb};
+    flags mask { solid, trigger, player-clip, bullet-clip, bot-clip }
+    record hitbox { name: string, bone: string, hull: bounds, multiplier: f32 }
+    record body { hull: bounds, hitboxes: list<hitbox>, layers: mask }
+    record agent { radius: f32, height: f32, speed: f32, reach: f32, cooldown: tick }
+    record archetype {
+        mesh: option<asset-id>, scale: vec3, sockets: list<string>, collision: option<body>,
+        health: option<f32>, navigation: option<agent>, interaction-radius: option<f32>,
+        replicated: list<field>, behaviors: list<id>,
+    }
+    record projectile {
+        model: id, speed: f32, gravity: f32, bounce: f32, ricochets: u32, stick: bool,
+        proximity: f32, splash-radius: f32, splash-damage: f32, require-los: bool,
+    }
+    variant mode { hitscan, ballistic(id), melee, beam }
+    record point { x: f32, y: f32 }
+    record attack {
+        style: mode, damage: f32, range: f32, cooldown: tick, penetration: f32,
+        spread: list<point>, recoil: list<vec3>, falloff: list<point>,
+        multipliers: list<tuple<string, f32>>, tracer: id, muzzle: id, impact: id,
+    }
+    record weapon {
+        primary: attack, alternate: option<attack>, magazine: u32, reserve: u32,
+        reload: tick, viewmodel: asset-id, worldmodel: asset-id,
+    }
+    enum stat { move-speed, fire-rate, reload-speed, max-hp, gravity, air-accel, mag-size, reserve-ammo, refill-ammo }
+    enum operation { add, multiply, replace }
+    record modifier { target: stat, op: operation, amount: f32 }
+    flags status { invulnerable, blind, deafen, stun }
+    record effect { changes: list<modifier>, conditions: status, stacks: u32, duration: tick }
+    record team { name: string, color: rgb, capacity: u32 }
+    record gamemode { teams: list<id>, friendly-fire: bool, bot-hz: u8 }
+    enum slot-kind { gun, throwable, consumable }
+}
+
+interface registry {
+    use types.{id, asset-id, fault};
+    use rules.{archetype, weapon, projectile, effect, team, gamemode, slot-kind};
+    define-entity: func(name: id, spec: archetype) -> result<_, fault>;
+    define-prop: func(name: id, spec: archetype) -> result<_, fault>;
+    define-weapon: func(name: id, spec: weapon) -> result<_, fault>;
+    define-projectile: func(name: id, spec: projectile) -> result<_, fault>;
+    define-slot: func(name: id, category: slot-kind) -> result<_, fault>;
+    define-effect: func(name: id, spec: effect) -> result<_, fault>;
+    define-team: func(name: id, spec: team) -> result<_, fault>;
+    define-mode: func(name: id, spec: gamemode) -> result<_, fault>;
+    define-audio: func(name: id, asset: asset-id) -> result<_, fault>;
+    define-vfx: func(name: id, asset: asset-id) -> result<_, fault>;
+}
+
+interface players {
+    use types.{id, vec3, tick, fault};
+    use handles.{player-handle as player, entity-handle};
+    use motion.{physics};
+    use rules.{body, status};
+    enum spectator { free-cam, chase-cam, first-person-lock }
+    enum life { alive, downed, dead }
+    all: func() -> list<player>;
+    avatar: func(who: borrow<player>) -> result<entity-handle, fault>;
+    set-team: func(who: borrow<player>, team: id) -> result<_, fault>;
+    balance: func(who: borrow<player>) -> result<s64, fault>;
+    adjust-balance: func(who: borrow<player>, delta: s64) -> result<s64, fault>;
+    set-physics: func(who: borrow<player>, overrides: option<physics>) -> result<_, fault>;
+    set-body: func(who: borrow<player>, shape: body) -> result<_, fault>;
+    apply-impulse: func(who: borrow<player>, impulse: vec3) -> result<_, fault>;
+    set-velocity: func(who: borrow<player>, velocity: vec3) -> result<_, fault>;
+    teleport: func(who: borrow<player>, position: vec3, preserve-velocity: bool) -> result<_, fault>;
+    apply-effect: func(who: borrow<player>, effect: id, stacks: u32) -> result<_, fault>;
+    set-status: func(who: borrow<player>, conditions: status) -> result<_, fault>;
+    life-state: func(who: borrow<player>) -> result<life, fault>;
+    down: func(who: borrow<player>, bleedout: tick) -> result<_, fault>;
+    revive: func(who: borrow<player>, teammate: borrow<player>, health: f32) -> result<_, fault>;
+    set-regen: func(who: borrow<player>, delay: tick, per-second: f32) -> result<_, fault>;
+    spectate: func(who: borrow<player>, mode: spectator, target: option<borrow<player>>) -> result<_, fault>;
+}
+
+interface inventory {
+    use types.{id, fault};
+    use handles.{player-handle as player};
+    record item { name: id, count: u32, loaded: u32, reserve: u32 }
+    get: func(who: borrow<player>, slot: id) -> result<option<item>, fault>;
+    set: func(who: borrow<player>, slot: id, content: option<item>) -> result<_, fault>;
+    equip: func(who: borrow<player>, slot: id) -> result<_, fault>;
+    refill-ammo: func(who: borrow<player>) -> result<_, fault>;
+    set-skin: func(who: borrow<player>, slot: id, skin: id) -> result<_, fault>;
+    set-tracer: func(who: borrow<player>, slot: id, tracer: id) -> result<_, fault>;
+}

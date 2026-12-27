@@ -1,0 +1,121 @@
+package aimval:core@0.1.0;
+
+world server-mod {
+    import handles;
+    import bus;
+    import commands;
+    import storage;
+    import registry;
+    import %world;
+    import players;
+    import inventory;
+    import nav;
+    import bot;
+    import server-net;
+    import server-audio;
+    export lifecycle;
+    export server-events;
+}
+
+world client-mod {
+    import handles;
+    import preferences;
+    import client-net;
+    import prediction;
+    import environment;
+    import entity;
+    import camera;
+    import viewmodel;
+    import hud;
+    import ui;
+    import input;
+    import audio;
+    export lifecycle;
+    export client-events;
+}
+
+world shared-sim {
+    export simulation;
+}
+
+interface types {
+    /// Namespaced modid:name. Assets resolve only within the mounted bundle.
+    type id = string;
+    type asset-id = string;
+    type tick = u64;
+    record vec2 { x: f32, y: f32 }
+    record vec3 { x: f32, y: f32, z: f32 }
+    record rgb { r: f32, g: f32, b: f32 }
+    record bounds { min: vec3, max: vec3 }
+    record transform { position: vec3, rotation: vec3, scale: vec3 }
+    enum fault { invalid, stale, denied, missing, conflict, quota, rate-limited, unavailable }
+    enum kind { boolean, integer, real, text, vector, bytes }
+    variant value { boolean(bool), integer(s64), real(f64), text(string), vector(vec3), bytes(list<u8>) }
+    record field { name: string, format: kind, max-bytes: u32 }
+    /// Values must match the registered field order and limits.
+    record message { channel: id, values: list<value> }
+    enum direction { s2c, c2s }
+    record packet { channel: id, flow: direction, fields: list<field>, max-bytes: u32, per-player-per-second: u32 }
+}
+
+interface handles {
+    /// Host checks realm, owner and generation on every use. Drop releases a reference only.
+    /// Keys compare references across callbacks within one session. They grant no access.
+    resource player-handle {
+        is-valid: func() -> bool;
+        session-key: func() -> u64;
+    }
+    resource entity-handle {
+        is-valid: func() -> bool;
+        session-key: func() -> u64;
+    }
+    resource prop-handle { is-valid: func() -> bool; }
+    resource light-handle { is-valid: func() -> bool; }
+    resource timer-handle { is-valid: func() -> bool; }
+}
+
+interface lifecycle {
+    use types.{fault};
+    on-load: func(hot-reload: bool) -> result<_, fault>;
+    on-enable: func() -> result<_, fault>;
+    on-disable: func();
+}
+
+interface motion {
+    use types.{vec2, vec3, tick, id};
+    record physics {
+        gravity: f32, air-accel: f32, max-air-speed: f32, friction: f32,
+        jump-height: f32, auto-bhop: bool, step-height: f32, noclip: bool, team-noblock: bool,
+    }
+    record state {
+        at: tick, position: vec3, velocity: vec3, recoil: vec2, weapon: id,
+        ammo: u32, next-fire: tick, seed: u64, extra: list<u8>,
+    }
+    record controls { wish: vec3, aim: vec2, actions: list<id>, grounded: bool, contact-normal: vec3 }
+}
+
+interface simulation {
+    use motion.{state, controls, physics};
+    /// One deterministic 1/128 second step, including replay after reconciliation.
+    step: func(previous: state, input: controls, rules: physics) -> state;
+}
+
+interface prediction {
+    use motion.{state, controls};
+    predicted: func() -> state;
+    authoritative: func() -> state;
+    current-input: func() -> controls;
+}
+
+interface storage {
+    use types.{fault};
+    get: func(key: string) -> result<option<list<u8>>, fault>;
+    put: func(key: string, data: list<u8>) -> result<_, fault>;
+    remove: func(key: string) -> result<_, fault>;
+}
+
+interface preferences {
+    use types.{fault};
+    get: func(key: string) -> result<option<string>, fault>;
+    put: func(key: string, data: option<string>) -> result<_, fault>;
+}

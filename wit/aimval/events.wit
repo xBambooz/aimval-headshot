@@ -1,0 +1,79 @@
+interface bus {
+    use types.{id, field, message, fault, tick};
+    use handles.{timer-handle};
+    enum hook {
+        damage-pre, fire, alt-fire, reload, pickup-touch, player-interact,
+        join, leave, spawn, death, round-start, round-end, map-change, entity-update,
+    }
+    flags timer-flags { stop-on-map-change, stop-on-round-end }
+    enum outcome { %continue, handled, stop }
+    subscribe: func(event: hook, priority: s32) -> result<_, fault>;
+    define-event: func(name: id, fields: list<field>) -> result<_, fault>;
+    subscribe-custom: func(name: id, priority: s32) -> result<_, fault>;
+    publish: func(event: message) -> result<outcome, fault>;
+    schedule: func(tag: u32, delay: tick, repeat: option<tick>, options: timer-flags) -> result<timer-handle, fault>;
+    cancel: func(timer: borrow<timer-handle>) -> result<_, fault>;
+}
+
+interface commands {
+    use types.{fault, kind};
+    use handles.{player-handle};
+    record argument { name: string, format: kind, optional: bool }
+    register: func(console: string, chat-aliases: list<string>, args: list<argument>, permission: string) -> result<_, fault>;
+    permitted: func(player: borrow<player-handle>, permission: string) -> bool;
+}
+
+interface server-events {
+    use types.{id, tick, message, value, vec3};
+    use handles.{player-handle, entity-handle};
+    use bus.{outcome};
+    record damage {
+        attacker: option<player-handle>, target: entity-handle, weapon: id,
+        hitbox: string, headshot: bool, amount: f32,
+    }
+    record decision { flow: outcome, amount: f32 }
+    record shot { player: player-handle, weapon: id, origin: vec3, direction: vec3 }
+    on-tick: func(now: tick);
+    on-timer: func(tag: u32);
+    on-command: func(caller: option<player-handle>, command: string, args: list<value>) -> string;
+    on-damage-pre: func(event: damage) -> decision;
+    on-fire: func(event: shot) -> outcome;
+    on-alt-fire: func(event: shot) -> outcome;
+    on-reload: func(player: player-handle, weapon: id) -> outcome;
+    on-pickup-touch: func(player: player-handle, pickup: entity-handle) -> outcome;
+    on-player-interact: func(player: player-handle, target: entity-handle) -> outcome;
+    on-join: func(player: player-handle);
+    on-leave: func(player: player-handle);
+    on-spawn: func(target: entity-handle);
+    on-death: func(target: entity-handle, killer: option<player-handle>);
+    on-round-start: func();
+    on-round-end: func();
+    on-map-change: func(map-id: id);
+    on-entity-update: func(target: entity-handle, behavior: id);
+    on-custom: func(event: message) -> outcome;
+    on-packet: func(sender: player-handle, data: message);
+}
+
+interface server-net {
+    use types.{packet, message, fault};
+    use handles.{player-handle};
+    define-packet: func(schema: packet) -> result<_, fault>;
+    send-to-player: func(player: borrow<player-handle>, data: message) -> result<_, fault>;
+    broadcast: func(data: message) -> result<_, fault>;
+}
+
+interface client-net {
+    use types.{packet, message, fault};
+    define-packet: func(schema: packet) -> result<_, fault>;
+    send-to-server: func(data: message) -> result<_, fault>;
+}
+
+interface client-events {
+    use types.{id, message, tick};
+    use motion.{state};
+    on-frame: func(now: tick, delta-seconds: f32);
+    on-action: func(action: id, pressed: bool);
+    on-ui: func(document: id, element: string, action: id);
+    on-packet: func(data: message);
+    on-reconcile: func(snapshot: state);
+}

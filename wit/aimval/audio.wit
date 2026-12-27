@@ -1,0 +1,31 @@
+interface sound {
+    use types.{vec3};
+    use handles.{entity-handle};
+    enum filter { lowpass, muffled, ringing }
+    enum category { footsteps, announcer, gunshots, ambient }
+    record gain { distance: f32, volume: f32 }
+    record params { pitch: f32, volume: f32, attenuation: list<gain> }
+    variant source { position(vec3), attached(borrow<entity-handle>) }
+}
+
+interface server-audio {
+    use types.{id, vec3, fault};
+    use handles.{player-handle};
+    use sound.{params, filter, category, source};
+    play-global: func(clip: id, settings: params) -> result<_, fault>;
+    play-for-player: func(who: borrow<player-handle>, clip: id, settings: params) -> result<_, fault>;
+    play-at-pos: func(clip: id, position: vec3, settings: params) -> result<_, fault>;
+    set-loop: func(name: id, clip: option<id>, origin: source, settings: params) -> result<_, fault>;
+    set-dsp-filter: func(who: borrow<player-handle>, effect: filter, intensity: f32) -> result<_, fault>;
+    mute-vanilla-category: func(group: category, muted: bool);
+}
+
+interface audio {
+    use types.{id, vec3, fault};
+    use sound.{params, filter, category, source};
+    play-global: func(clip: id, settings: params) -> result<_, fault>;
+    play-at-pos: func(clip: id, position: vec3, settings: params) -> result<_, fault>;
+    set-loop: func(name: id, clip: option<id>, origin: source, settings: params) -> result<_, fault>;
+    set-dsp-filter: func(effect: filter, intensity: f32) -> result<_, fault>;
+    mute-vanilla-category: func(group: category, muted: bool);
+}

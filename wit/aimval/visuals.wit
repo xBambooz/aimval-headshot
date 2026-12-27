@@ -1,0 +1,84 @@
+interface visuals {
+    use types.{asset-id, vec3, rgb};
+    record procedural { zenith: rgb, horizon: rgb, sun: vec3, intensity: f32 }
+    variant sky { texture(asset-id), generated(procedural) }
+    enum fog-mode { off, linear, exponential, exponential-squared }
+    variant lamp { point, spot(f32) }
+    record light { style: lamp, color: rgb, intensity: f32, radius: f32, direction: vec3 }
+}
+
+interface environment {
+    use types.{id, asset-id, vec3, rgb, fault};
+    use visuals.{sky, fog-mode, light};
+    use handles.{light-handle};
+    set-skybox: func(source: sky, rotation: f32, tint: rgb) -> result<_, fault>;
+    set-lighting: func(lightmap-scale-rgb: rgb, directional-dir: vec3, directional-color: rgb, directional-intensity: f32, ambient-ibl-tint: rgb) -> result<_, fault>;
+    set-fog: func(mode: fog-mode, color: rgb, start: f32, end: f32, density: f32) -> result<_, fault>;
+    set-post-process: func(exposure: f32, bloom: f32, vignette: f32, chromatic-aberration: f32, color-grade-tint: rgb, screen-filter: option<asset-id>) -> result<_, fault>;
+    spawn-light: func(position: vec3, params: light) -> result<light-handle, fault>;
+    remove-light: func(target: borrow<light-handle>) -> result<_, fault>;
+    spawn-decal: func(texture: asset-id, position: vec3, normal: vec3, size: f32, lifetime: f32) -> result<_, fault>;
+    play-vfx: func(name: id, position: vec3) -> result<_, fault>;
+    reset: func();
+}
+
+interface entity {
+    use types.{id, vec3, rgb, fault, value, transform};
+    use visuals.{light};
+    use handles.{entity-handle as object, light-handle, prop-handle};
+    variant subject { actor(borrow<object>), prop(borrow<prop-handle>) }
+    local-avatar: func() -> option<object>;
+    replicated: func(name: id) -> list<object>;
+    props: func(name: id) -> list<prop-handle>;
+    pose: func(target: borrow<object>) -> result<transform, fault>;
+    get-state: func(target: borrow<object>, field: string) -> result<value, fault>;
+    attach-light: func(target: subject, bone: string, offset: vec3, params: light) -> result<light-handle, fault>;
+    attach-to-bone: func(child: subject, parent: borrow<object>, bone-name: string, offset: vec3) -> result<_, fault>;
+    set-material-override: func(target: subject, tint: rgb, emissive: rgb, opacity: f32) -> result<_, fault>;
+    set-outline: func(target: subject, enabled: bool, color: rgb, through-walls: bool) -> result<_, fault>;
+}
+
+interface camera {
+    use types.{vec2, vec3, fault};
+    set-override: func(fov: f32, offset: vec3, roll: f32, shake: f32, third-person: bool) -> result<_, fault>;
+    world-to-screen: func(position: vec3) -> option<vec2>;
+}
+
+interface viewmodel {
+    use types.{vec3, fault};
+    set-visible: func(visible: bool);
+    set-transform: func(fov: f32, offset: vec3, bob-scale: f32) -> result<_, fault>;
+    play-anim: func(name: string) -> result<_, fault>;
+}
+
+interface hud {
+    use types.{id, fault};
+    enum widget { minimap, round-timer, spike, killfeed, crosshair, ammo, health, scoreboard, buy-menu }
+    set-vanilla-widget-visible: func(target: widget, visible: bool);
+    add-kill: func(attacker: string, victim: string, weapon: id) -> result<_, fault>;
+    add-chat: func(text: string) -> result<_, fault>;
+    set-column: func(name: id, title: string, cells: list<string>) -> result<_, fault>;
+}
+
+interface ui {
+    use types.{id, asset-id, vec2, vec3, rgb, fault};
+    record line { start: vec2, end: vec2, width: f32 }
+    record label { position: vec2, text: string, size: f32 }
+    record beam { start: vec3, end: vec3, width: f32 }
+    record marker { position: vec3, icon: asset-id }
+    record caption { position: vec3, text: string }
+    variant primitive { stroke(line), text(label), ray(beam), pin(marker), floating-text(caption) }
+    /// Local sanitized bundle documents only. All drawing stays below native controls.
+    load: func(document: id, rml: asset-id, rcss: option<asset-id>) -> result<_, fault>;
+    set-text: func(document: id, element: string, text: string) -> result<_, fault>;
+    close: func(document: id) -> result<_, fault>;
+    set-cursor-visible: func(visible: bool);
+    draw: func(shape: primitive, color: rgb, opacity: f32) -> result<_, fault>;
+}
+
+interface input {
+    use types.{id, fault};
+    /// Suggested bindings only. The host owns remapping and dispatches virtual actions.
+    enum key { f, e, q, r, space, primary, secondary }
+    register-action: func(action: id, suggested: key) -> result<_, fault>;
+}
