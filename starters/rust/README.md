@@ -16,3 +16,5 @@ Keep only `mod.toml` and `server.wasm` in `dist`. The tests check the command, d
 Body shots deal zero damage until an authorized player uses `!headshot` or `/headshot`. The console command is `av_headshot`. Each invocation toggles the rule. Grant `headshot.toggle` only to players who can change the rule.
 
 The bindings come from `../../wit/aimval`. The guest uses `no_std` to keep WASI out of the component. The host checks command permissions before dispatch.
+
+See the [moderator command SDK reference](../../moderation/README.md) for built-in staff commands, safe chat text helpers, host capability flags, and reserved bang aliases. The headshot mod's own `!headshot` alias is unchanged.
