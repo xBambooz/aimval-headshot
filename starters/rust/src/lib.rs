@@ -169,6 +169,15 @@ export!(Headshot);
 #[test]
 fn command_toggles_body_damage() {
     use server_events::Guest;
+    ENABLED.store(true, Ordering::Relaxed);
+    assert_eq!(
+        Headshot::on_command(None, "unknown".into(), Vec::new()),
+        "Usage: av_headshot"
+    );
+    assert_eq!(
+        Headshot::on_command(None, "/headshot".into(), alloc::vec![Value::Text("unexpected".into())]),
+        "Usage: av_headshot"
+    );
     let blocked = damage(false, 35.0);
     assert_eq!(blocked.flow, Outcome::Stop);
     assert_eq!(blocked.amount, 0.0);
@@ -182,5 +191,11 @@ fn command_toggles_body_damage() {
         Headshot::on_command(None, "!headshot".into(), Vec::new()),
         "Headshots only on"
     );
+    assert_eq!(damage(false, 35.0).flow, Outcome::Stop);
+    assert_eq!(
+        Headshot::on_command(None, "/headshot".into(), Vec::new()),
+        "Headshots only off"
+    );
+    <Headshot as lifecycle::Guest>::on_enable().unwrap();
     assert_eq!(damage(false, 35.0).flow, Outcome::Stop);
 }

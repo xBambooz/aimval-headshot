@@ -4,15 +4,14 @@ Run these commands from `starters/rust` in the SDK checkout.
 
 ```sh
 rustup target add wasm32-wasip2
-cargo build --locked --target wasm32-wasip2 --release
-cargo test --locked --release
+sh verify.sh
 mkdir -p dist
 cp mod.toml dist/
 cp target/wasm32-wasip2/release/headshot.wasm dist/server.wasm
 aimval-mod-cli pack dist headshot.avmod
 ```
 
-Keep only `mod.toml` and `server.wasm` in `dist`. The tests check the command, damage rule and compiled component interfaces. The release build uses the default Cargo target directory.
+Keep only `mod.toml` and `server.wasm` in `dist`. The tests check the command, damage rule and compiled component interfaces. The verifier builds the release component in `target/` before running the tests against it.
 
 Body shots deal zero damage until an authorized player uses `!headshot` or `/headshot`. The console command is `av_headshot`. Each invocation toggles the rule. Grant `headshot.toggle` only to players who can change the rule.
 
