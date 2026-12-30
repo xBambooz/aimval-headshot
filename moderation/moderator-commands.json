@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "sdk": "aimval:core@0.1.0",
+  "transport": "authenticated-in-game-chat",
+  "authorization": "verified-staff-and-active-room",
+  "maxCommandMask": 31,
+  "capabilities": {
+    "map": 1,
+    "next": 2,
+    "restart": 4,
+    "swap": 8,
+    "tp": 16
+  },
+  "commands": [
+    {
+      "name": "help",
+      "aliases": [
+        "!help",
+        "!commands"
+      ],
+      "usage": "!help / !commands",
+      "capability": 0,
+      "kind": "read",
+      "parameters": []
+    },
+    {
+      "name": "maps",
+      "aliases": [
+        "!maps"
+      ],
+      "usage": "!maps",
+      "capability": 1,
+      "kind": "read",
+      "parameters": []
+    },
+    {
+      "name": "map",
+      "aliases": [
+        "!map"
+      ],
+      "usage": "!map <map>",
+      "capability": 1,
+      "kind": "match",
+      "parameters": [
+        {
+          "name": "map",
+          "format": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "restart",
+      "aliases": [
+        "!restart",
+        "!rr"
+      ],
+      "usage": "!restart / !rr",
+      "capability": 4,
+      "kind": "match",
+      "parameters": []
+    },
+    {
+      "name": "nextmap",
+      "aliases": [
+        "!nextmap",
+        "!skip"
+      ],
+      "usage": "!nextmap / !skip",
+      "capability": 2,
+      "kind": "match",
+      "parameters": []
+    },
+    {
+      "name": "swap",
+      "aliases": [
+        "!swap"
+      ],
+      "usage": "!swap",
+      "capability": 8,
+      "kind": "match",
+      "parameters": []
+    },
+    {
+      "name": "mode",
+      "aliases": [
+        "!mode"
+      ],
+      "usage": "!mode",
+      "capability": 0,
+      "kind": "read",
+      "parameters": []
+    },
+    {
+      "name": "players",
+      "aliases": [
+        "!players"
+      ],
+      "usage": "!players",
+      "capability": 0,
+      "kind": "read",
+      "parameters": []
+    },
+    {
+      "name": "status",
+      "aliases": [
+        "!status"
+      ],
+      "usage": "!status",
+      "capability": 0,
+      "kind": "read",
+      "parameters": []
+    },
+    {
+      "name": "rotation",
+      "aliases": [
+        "!rotation"
+      ],
+      "usage": "!rotation",
+      "capability": 0,
+      "kind": "read",
+      "parameters": [],
+      "modes": [
+        "arena",
+        "duelpool",
+        "deathmatch"
+      ]
+    },
+    {
+      "name": "tp",
+      "aliases": [
+        "!tp"
+      ],
+      "usage": "!tp <player> <target>",
+      "capability": 16,
+      "kind": "match",
+      "modes": [
+        "practice"
+      ],
+      "parameters": [
+        {
+          "name": "player",
+          "format": "player-reference",
+          "required": true
+        },
+        {
+          "name": "target",
+          "format": "player-reference",
+          "required": true
+        }
+      ],
+      "matchOnly": true
+    },
+    {
+      "name": "kick",
+      "aliases": [
+        "!kick"
+      ],
+      "usage": "!kick <name-or-id> [reason]",
+      "capability": 0,
+      "kind": "moderation",
+      "parameters": [
+        {
+          "name": "player",
+          "format": "player-reference",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "format": "text",
+          "required": false,
+          "maxCharacters": 300
+        }
+      ]
+    },
+    {
+      "name": "warn",
+      "aliases": [
+        "!warn"
+      ],
+      "usage": "!warn <player> <message>",
+      "capability": 0,
+      "kind": "moderation",
+      "parameters": [
+        {
+          "name": "player",
+          "format": "player-reference",
+          "required": true
+        },
+        {
+          "name": "message",
+          "format": "text",
+          "required": true,
+          "maxCharacters": 240
+        }
+      ]
+    },
+    {
+      "name": "mute",
+      "aliases": [
+        "!mute"
+      ],
+      "usage": "!mute <player> [10m] [reason]",
+      "capability": 0,
+      "kind": "moderation",
+      "parameters": [
+        {
+          "name": "player",
+          "format": "player-reference",
+          "required": true
+        },
+        {
+          "name": "duration",
+          "format": "mute-duration",
+          "required": false,
+          "default": "10m",
+          "minimumSeconds": 60,
+          "maximumSeconds": 86400
+        },
+        {
+          "name": "reason",
+          "format": "text",
+          "required": false,
+          "maxCharacters": 240
+        }
+      ]
+    },
+    {
+      "name": "unmute",
+      "aliases": [
+        "!unmute"
+      ],
+      "usage": "!unmute <player>",
+      "capability": 0,
+      "kind": "moderation",
+      "parameters": [
+        {
+          "name": "player",
+          "format": "player-reference",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

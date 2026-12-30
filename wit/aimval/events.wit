@@ -19,6 +19,9 @@ interface commands {
     use types.{fault, kind};
     use handles.{player-handle};
     record argument { name: string, format: kind, optional: bool }
+    /// Registers only guest-owned commands. Built-in moderator bang aliases
+    /// are reserved; updated hosts return conflict. Use authenticated in-game
+    /// chat for native staff commands; this interface grants no staff authority.
     register: func(console: string, chat-aliases: list<string>, args: list<argument>, permission: string) -> result<_, fault>;
     permitted: func(player: borrow<player-handle>, permission: string) -> bool;
 }
